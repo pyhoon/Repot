@@ -1302,7 +1302,13 @@ Private Sub TestOfficeExport
 			Dim amountField As ReportFieldDef = itemsDef.FieldByName("Amount")
 			Check(amountField <> Null, "invoice has an Amount field")
 			If amountField <> Null Then
-				Check(amountField.FormatMap.Get("decimals") = 2, "invoice field format is loaded")
+				'Guard the key: a fixture without the format should fail this
+				'check, not abort the run on a null comparison.
+				If amountField.FormatMap.Get("decimals") <> Null Then
+					Check(amountField.FormatMap.Get("decimals") = 2, "invoice field format is loaded")
+				Else
+					Check(False, "invoice field format is loaded")
+				End If
 			End If
 		End If
 		Dim invSheetDump As String = File.Combine(File.DirApp, "test-items-sheet.xml")

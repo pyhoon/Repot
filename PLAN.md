@@ -10,7 +10,7 @@ typed XLSX/ODS cells with field display formats (ADR 0011 accepted), verified
 through Excel COM (`tools/verify-office.ps1`). The inline-preview custom view
 (`RepotViewer.b4xlib`) and the `preview/` apps stay in the repository as
 test artifacts and are not shipped. Engine suite 578 checks, 0 failures
-(B4A 353, 0).
+(B4A 405, 0).
 
 ---
 

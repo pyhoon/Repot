@@ -3,8 +3,9 @@
 # Runs the verified local gates:
 #   1. B4J library build          (source\B4J, -Task=BuildLibrary)
 #   2. B4J fixture suite          (tools\run-fixtures.ps1)
-#   3. B4A library build          (source\B4A, -task=Build -obfuscate=False)
-#   4. (optional) B4A emulator run (-RunEmulator)
+#   3. B4A test fixture sync      (tools\sync-b4a-test-fixtures.ps1 -Check)
+#   4. B4A library build          (source\B4A, -task=Build -obfuscate=False)
+#   5. (optional) B4A emulator run (-RunEmulator)
 #
 # Exit code 0 only when every enabled gate passes.
 
@@ -54,14 +55,23 @@ if (-not $failed) {
 }
 
 if (-not $SkipB4A -and -not $failed) {
-    # Gate 3: B4A library build
+    # Gate 3: the B4A test project runs against a copied fixture set; fail
+    # here rather than silently testing older templates on the emulator.
     Write-Host ""
-    Write-Host "=== B4A library build ===" -ForegroundColor Cyan
-    Push-Location (Join-Path $root "source\B4A")
-    & $b4aBuilder -task=Build -obfuscate=False
-    $code = $LASTEXITCODE
-    Pop-Location
-    if ($code -ne 0) { Fail "B4A library build (exit $code)" } else { Write-Host "PASSED" -ForegroundColor Green }
+    Write-Host "=== B4A test fixture sync ===" -ForegroundColor Cyan
+    & (Join-Path $root "tools\sync-b4a-test-fixtures.ps1") -Check
+    if ($LASTEXITCODE -ne 0) { Fail "B4A test fixture sync (exit $LASTEXITCODE)" } else { Write-Host "PASSED" -ForegroundColor Green }
+
+    # Gate 4: B4A library build
+    if (-not $failed) {
+        Write-Host ""
+        Write-Host "=== B4A library build ===" -ForegroundColor Cyan
+        Push-Location (Join-Path $root "source\B4A")
+        & $b4aBuilder -task=Build -obfuscate=False
+        $code = $LASTEXITCODE
+        Pop-Location
+        if ($code -ne 0) { Fail "B4A library build (exit $code)" } else { Write-Host "PASSED" -ForegroundColor Green }
+    }
 
     if (-not $failed -and $RunEmulator) {
         if (Test-Path $adb) {

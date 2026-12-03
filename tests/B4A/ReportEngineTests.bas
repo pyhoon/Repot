@@ -21,6 +21,7 @@ End Sub
 Public Sub Run (FixturesDir As String)
 	mFixtures = FixturesDir
 	TestUnits
+	TestSpreadsheetCells
 	TestRenderDocument
 	TestMeasurement
 	TestBandLayout
@@ -41,8 +42,10 @@ Public Sub Run (FixturesDir As String)
 	TestMixedScriptsPdf
 	TestFacade
 	TestHtmlExport
+	TestHtmlPreview
 	TestDataExport
 	TestOfficeExport
+	TestOfficeTypedCells
 	TestExpressions
 	TestGrouping
 	TestFixturesLoadAndRoundTrip
@@ -75,6 +78,79 @@ Private Sub TestUnits
 	CheckText("10", ReportUnits.FormatNumber(10, 0), "integer formatting")
 	CheckText("1.20", ReportUnits.FormatNumber(1.2, 2), "trailing zero formatting")
 	CheckText("34.0157", ReportUnits.FormatNumber(ReportUnits.ParseLength("12mm", 0), 4), "12mm formatted")
+End Sub
+
+'--------------------------------------------------------------- spreadsheet cells
+
+'The cell helpers are plain B4X and behave the same on both platforms, so
+'this copy asserts on the same strings as the B4J suite. The zip-level XML
+'assertions for these values stay in the B4J suite, which can read entries.
+Private Sub TestSpreadsheetCells
+	CheckText("2026-11-05", ReportSpreadsheet.OdfDateValue("2026-11-05"), "ODF date value is ISO")
+	CheckText("2026-11-05T13:30:00", ReportSpreadsheet.OdfDateValue("2026-11-05T13:30:00"), "ODF datetime value keeps the time")
+	Check(ReportSpreadsheet.DateParts("2026-02-30").Size = 0, "invalid ISO date is rejected")
+	Check(ReportSpreadsheet.DateParts("05/11/2026").Size = 0, "non-ISO date stays text")
+
+	CheckNear(46331, ReportSpreadsheet.ExcelSerial("2026-11-05"), 0.000001, "Excel serial for 2026-11-05")
+	CheckNear(61, ReportSpreadsheet.ExcelSerial("1900-03-01"), 0.000001, "Excel serial after the 1900 leap bug")
+	CheckNear(46331.5625, ReportSpreadsheet.ExcelSerial("2026-11-05 13:30:00"), 0.000001, "Excel serial keeps the time")
+	CheckNear(0, ReportSpreadsheet.ExcelSerial("not a date"), 0.000001, "a non-date has no serial")
+
+	Dim decimalField As ReportFieldDef
+	decimalField.Initialize
+	decimalField.DataType = "decimal"
+	Dim dateField As ReportFieldDef
+	dateField.Initialize
+	dateField.DataType = "date"
+	Dim boolField As ReportFieldDef
+	boolField.Initialize
+	boolField.DataType = "boolean"
+	Dim textField As ReportFieldDef
+	textField.Initialize
+	textField.DataType = "string"
+
+	CheckText("number", ReportSpreadsheet.CellKind(12.5, decimalField), "decimal value is numeric")
+	CheckText("date", ReportSpreadsheet.CellKind("2026-11-05", dateField), "ISO date string is a date cell")
+	CheckText("boolean", ReportSpreadsheet.CellKind(True, boolField), "boolean value is boolean")
+	CheckText("text", ReportSpreadsheet.CellKind("2026-11-05", textField), "date text in a string field stays text")
+	CheckText("empty", ReportSpreadsheet.CellKind(Null, decimalField), "Null is an empty cell")
+
+	Dim money As Map
+	money.Initialize
+	money.Put("type", "number")
+	money.Put("decimals", 2)
+	money.Put("grouping", True)
+	money.Put("prefix", "$")
+	CheckText("""$""#,##0.00", ReportSpreadsheet.ExcelFormatCode(money, "decimal"), "money format code")
+	CheckText("$1,200.00", ReportSpreadsheet.DisplayText(1200, money, "decimal"), "money display text")
+	Dim plain As Map
+	plain.Initialize
+	CheckText("TRUE", ReportSpreadsheet.DisplayText(True, plain, "boolean"), "boolean display text")
+	CheckText("-1234.50", ReportSpreadsheet.DisplayText(-1234.5, plain, "decimal"), "default decimal display text")
+	CheckText("-$1,234.50", ReportSpreadsheet.DisplayText(-1234.5, money, "decimal"), "negative money puts the sign before the prefix")
+	CheckText("1200", ReportSpreadsheet.InvariantNumber(1200), "invariant number drops a zero fraction")
+	CheckText("46331.5", ReportSpreadsheet.InvariantNumber(46331.5), "invariant number keeps a real fraction")
+
+	Dim dateFmt As Map
+	dateFmt.Initialize
+	dateFmt.Put("type", "date")
+	dateFmt.Put("pattern", "yyyy-MM-dd")
+	CheckText("yyyy-mm-dd", ReportSpreadsheet.ExcelFormatCode(dateFmt, "date"), "date format code")
+	CheckText("2026-11-05", ReportSpreadsheet.DisplayText("2026-11-05", dateFmt, "date"), "date display text")
+
+	Dim style As String = ReportSpreadsheet.OdfNumberStyle("N1", money, "decimal")
+	Check(style.IndexOf("number:decimal-places=""2""") >= 0, "ODF number style has decimals")
+	Check(style.IndexOf("number:grouping=""true""") >= 0, "ODF number style has grouping")
+	Check(style.IndexOf("<number:text>$</number:text>") >= 0, "ODF number style has the prefix")
+
+	Dim dateStyle As String = ReportSpreadsheet.OdfDateStyle("D1", "yyyy-MM-dd")
+	Check(dateStyle.IndexOf("<number:year") >= 0, "ODF date style has a year")
+	Check(dateStyle.IndexOf("<number:month") >= 0, "ODF date style has a month")
+	Check(dateStyle.IndexOf("<number:day") >= 0, "ODF date style has a day")
+	Check(dateStyle.IndexOf("<number:text>-</number:text>") >= 0, "ODF date style quotes separators")
+	Check(ReportSpreadsheet.IsDateFormat(dateFmt, "date"), "a date format is a date")
+	Check(ReportSpreadsheet.IsDateFormat(dateFmt, "string"), "an explicit date format wins over the declared type")
+	Check(ReportSpreadsheet.IsDateFormat(plain, "datetime"), "a declared datetime gets a date style by default")
 End Sub
 
 '--------------------------------------------------------------- render document
@@ -1040,6 +1116,51 @@ Private Sub TestHtmlExport
 		Check(content.IndexOf("<!DOCTYPE html>") >= 0, "invoice html is a document")
 	End If
 End Sub
+'--------------------------------------------------------------- html preview
+
+'The inline preview must return the exact document ExportHtml writes, so a
+'viewer built on GetHtml cannot drift from the exported file (M15).
+Private Sub TestHtmlPreview
+	Dim invDir As String = File.Combine(mFixtures, "invoice-basic")
+	Dim loader As ReportTemplateLoader
+	loader.Initialize
+	Dim def As ReportDefinition = loader.LoadFromFile(invDir, "template.repot")
+	Check(loader.Diagnostics.HasErrors = False, "invoice loads for preview")
+
+	Dim params As Map = LoadJsonMap(invDir, "params.json")
+	Dim data As Map = LoadJsonMap(invDir, "data.json")
+
+	Dim r As Repot
+	r.Initialize
+	Check(r.LoadTemplate(invDir, "template.repot"), "preview: template loads through facade")
+	For Each k As String In params.Keys
+		r.SetParameter(k, params.Get(k))
+	Next
+	For Each name As String In data.Keys
+		Dim o As Object = data.Get(name)
+		If o Is List Then
+			r.SetDataSource(name, o)
+		Else If o Is Map Then
+			r.SetDataSourceSingle(name, o)
+		End If
+	Next
+	Dim res As ReportResult = r.Build
+	Check(res.Success, "preview: report builds")
+
+	Dim inline As String = r.GetHtml()
+	Check(inline.Length > 0, "preview: GetHtml returns a document")
+	Check(inline.IndexOf("INVOICE") >= 0, "preview: html contains INVOICE")
+	Check(inline.IndexOf("page-break-after") >= 0, "preview: html has page break css")
+	Check(inline.IndexOf("</html>") >= 0, "preview: html is complete")
+
+	Dim outDir As String = File.DirInternal
+	Dim outPath As String = File.Combine(outDir, "test-preview.html")
+	Check(r.ExportHtml(outPath), "preview: ExportHtml succeeds")
+	If File.Exists(outDir, "test-preview.html") Then
+		Dim onDisk As String = File.ReadString(outDir, "test-preview.html")
+		Check(onDisk = inline, "preview: GetHtml identical to exported file")
+	End If
+End Sub
 '--------------------------------------------------------------- data export
 
 Private Sub TestDataExport
@@ -1161,6 +1282,22 @@ Private Sub TestOfficeExport
 	Dim xlsxPath As String = File.Combine(outDir, "test-items.xlsx")
 	Check(xlsx.Export("Items", xlsxPath), "xlsx export succeeds")
 	Check(File.Exists(outDir, "test-items.xlsx"), "xlsx file exists")
+	'Field formats load from the template and reach the writer (M16). The
+	'cell-level XML assertions stay in the B4J suite, which can open the zip.
+	Dim itemsDef As ReportDataSetDef = def.DataSetByName("Items")
+	If itemsDef <> Null Then
+		Dim amountField As ReportFieldDef = itemsDef.FieldByName("Amount")
+		Check(amountField <> Null, "invoice has an Amount field")
+		If amountField <> Null Then
+			'Guard the key: a stale fixture without the format would otherwise
+			'crash the whole run instead of failing this one check.
+			If amountField.FormatMap.Get("decimals") <> Null Then
+				Check(amountField.FormatMap.Get("decimals") = 2, "invoice field format is loaded")
+			Else
+				Check(False, "invoice field format is loaded")
+			End If
+		End If
+	End If
 
 	'ODT/ODS (v1.5): same dataset through the ODF writers; structure is
 	'asserted in the B4J suite (zip probe), here export + existence.
@@ -1173,6 +1310,103 @@ Private Sub TestOfficeExport
 	ods.Initialize(def, binder, diags)
 	Check(ods.Export("Items", File.Combine(outDir, "test-items.ods")), "ods export succeeds")
 	Check(File.Exists(outDir, "test-items.ods"), "ods file exists")
+End Sub
+
+'Typed spreadsheet cells (v1.7): a dataset whose fields declare number, date,
+'boolean and text, exported with field-level formats. B4A has no zip reader
+'in the core library, so this asserts the package is a non-empty zip and the
+'cell-type logic is covered by TestSpreadsheetCells; the cell-level XML
+'assertions stay in the B4J suite.
+Private Sub TestOfficeTypedCells
+	Dim money As Map
+	money.Initialize
+	money.Put("type", "number")
+	money.Put("decimals", 2)
+	money.Put("grouping", True)
+
+	Dim dateFmt As Map
+	dateFmt.Initialize
+	dateFmt.Put("type", "date")
+	dateFmt.Put("pattern", "yyyy-MM-dd")
+
+	Dim def As ReportDefinition
+	def.Initialize
+	def.Id = "typed.cells"
+	def.Name = "Typed cells"
+
+	Dim dsDef As ReportDataSetDef
+	dsDef.Initialize
+	dsDef.Name = "Rows"
+	dsDef.Fields.Add(NewField("Amount", "decimal", money))
+	dsDef.Fields.Add(NewField("Due", "date", dateFmt))
+	dsDef.Fields.Add(NewField("Paid", "boolean", EmptyMap))
+	dsDef.Fields.Add(NewField("Note", "string", EmptyMap))
+	def.DataSets.Put("Rows", dsDef)
+
+	Dim binder As ReportDataBinder
+	binder.Initialize(def)
+
+	Dim rows As List
+	rows.Initialize
+	rows.Add(TypedRow(1200, "2026-11-05", True, "Paid in full"))
+	rows.Add(TypedRow(-1234.5, "1900-03-01", False, Null))
+	rows.Add(TypedRow(99.95, "2026-11-05T13:30:00", True, "Wire"))
+	binder.SetDataSource("Rows", rows)
+	Check(binder.Validate, "typed dataset binds")
+
+	Dim diags As ReportDiagnostics
+	diags.Initialize
+	Dim outDir As String = File.DirInternal
+
+	Dim xlsx As ReportXlsxExporter
+	xlsx.Initialize(def, binder, diags)
+	Dim xlsxPath As String = File.Combine(outDir, "typed-cells.xlsx")
+	Check(xlsx.Export("Rows", xlsxPath), "typed xlsx export succeeds")
+	Check(File.Exists(outDir, "typed-cells.xlsx"), "typed xlsx file exists")
+	Check(File.Size(outDir, "typed-cells.xlsx") > 1000, "typed xlsx package has content")
+	Check(IsZipPackage(outDir, "typed-cells.xlsx"), "typed xlsx is a zip package")
+
+	Dim ods As ReportOdsExporter
+	ods.Initialize(def, binder, diags)
+	Dim odsPath As String = File.Combine(outDir, "typed-cells.ods")
+	Check(ods.Export("Rows", odsPath), "typed ods export succeeds")
+	Check(File.Exists(outDir, "typed-cells.ods"), "typed ods file exists")
+	Check(File.Size(outDir, "typed-cells.ods") > 1000, "typed ods package has content")
+	Check(IsZipPackage(outDir, "typed-cells.ods"), "typed ods is a zip package")
+End Sub
+
+'Office formats are zip packages: the first bytes are "PK" (0x50 0x4B).
+'Without a zip reader this is the deepest on-device check available.
+Private Sub IsZipPackage (Dir As String, Name As String) As Boolean
+	If File.Exists(Dir, Name) = False Then Return False
+	Dim b() As Byte = File.ReadBytes(Dir, Name)
+	If b.Length < 4 Then Return False
+	Return b(0) = 80 And b(1) = 75
+End Sub
+
+Private Sub TypedRow (Amount As Double, Due As String, Paid As Boolean, Note As Object) As Map
+	Dim m As Map
+	m.Initialize
+	m.Put("Amount", Amount)
+	m.Put("Due", Due)
+	m.Put("Paid", Paid)
+	m.Put("Note", Note)
+	Return m
+End Sub
+
+Private Sub NewField (FieldName As String, DataType As String, Fmt As Map) As ReportFieldDef
+	Dim f As ReportFieldDef
+	f.Initialize
+	f.Name = FieldName
+	f.DataType = DataType
+	f.FormatMap = Fmt
+	Return f
+End Sub
+
+Private Sub EmptyMap As Map
+	Dim m As Map
+	m.Initialize
+	Return m
 End Sub
 '--------------------------------------------------------------- expressions
 

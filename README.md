@@ -9,7 +9,7 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.7.0-blue" alt="version 1.7.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/B4J-578%20checks%20%2F%200%20errors-success" alt="B4J 578 checks, 0 errors">
-  <img src="https://img.shields.io/badge/B4A-353%20checks%20%2F%200%20errors-success" alt="B4A 353 checks, 0 errors">
+  <img src="https://img.shields.io/badge/B4A-405%20checks%20%2F%200%20errors-success" alt="B4A 405 checks, 0 errors">
 </p>
 
 # Repot
@@ -41,7 +41,7 @@ renders to HTML for browsers.
 > the inline-preview work and are not released.
 >
 > The full engine suite runs on both platforms: **B4J 578 checks,
-> B4A 353 checks, 0 errors on both** (emulator-5554, API 36).
+> B4A 405 checks, 0 errors on both** (emulator-5554, API 36).
 > `tools/ci.ps1` is the B4J gate; add `-RunEmulator` (or run
 > `tools/run-b4a-tests.ps1`) for the B4A suite, which fails when the
 > summary line never appears. See [CHANGELOG.md](CHANGELOG.md).
