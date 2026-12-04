@@ -178,4 +178,12 @@ numbers below are from that run.
 - Cell styles beyond number formats (fills, borders, fonts) in office exports.
 - DOCX/ODT typing: text documents have no cell type.
 - Locale-specific currency or date formats beyond the declared pattern.
-- LibreOffice verification (not installed on this machine).
+
+## Follow-up (2026-12-04): LibreOffice verification
+
+At the time of M16 this machine had no LibreOffice, so ODS was verified
+structurally and through Excel's ODF importer only. LibreOffice 26.2 is
+now installed, and `tools/verify-odf.ps1` converts `test-items.odt`,
+`test-items.ods` and `typed-cells.ods` to PDF and then to text/CSV,
+asserting that known invoice values survive. Both ODF exports pass, so
+the open item above ("when one is available") is closed.

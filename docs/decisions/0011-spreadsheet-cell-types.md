@@ -68,9 +68,12 @@ type. The layout has element and style formats, but:
 - The template writer emits `format` so save/reload stays canonical.
 - Layout is untouched: field formats are metadata for data exporters, so no
   page geometry or layout golden changes.
-- Excel becomes the verification application for both formats on this
-  machine (`tools/verify-office.ps1`); LibreOffice is still not installed,
-  so ODS stays Tier 2 for LibreOffice specifically.
+- Excel is the verification application for XLSX and LibreOffice for ODF
+  (both installed on this machine): `tools/verify-office.ps1` reads the
+  workbook back through COM, and `tools/verify-odf.ps1` converts the ODT
+  and ODS exports to PDF and then to text/CSV, asserting the values
+  survive. ODS is therefore verified in a real ODF application, not only
+  structurally.
 - Formula cells, cell styles beyond number formats, and DOCX/ODT typing stay
   out of scope; text documents have no cell type.
 

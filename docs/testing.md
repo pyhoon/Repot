@@ -215,7 +215,9 @@ CI shape:
 6. run verifier scripts for DOCX/XLSX when those exist
 7. `tools/verify-office.ps1` (Excel COM: cell types, `NumberFormat`,
    `=SUM(D2:D5) = 2449.95` on a temp copy)
-8. publish the diff as an artifact
+8. `tools/verify-odf.ps1` (LibreOffice headless: ODT/ODS open, convert to
+   PDF, and round-trip to text/CSV with the invoice values intact)
+9. publish the diff as an artifact
 ```
 
 The harness is a B4J console application; it does not need the IDE. Tests
@@ -278,7 +280,7 @@ API 36):
 | RTL text (bidi reordering, Arabic shaping) | pass (v1.3, `rtl-arabic` + `rtl-hebrew`) | pass (system text stack shapes at draw; export + page count verified) |
 | Mixed-script font set (per-run embedded fonts) | pass (v1.4, `mixed-scripts`) | pass (system fallback; export + page count verified) |
 | CJK scripts (Japanese/Chinese/Korean) | pass (v1.5, `multilang` extracts kana/han/hangul incl. Traditional han, zero `?`) | pass (system text stack covers CJK at draw; export + page count verified) |
-| ODT/ODS export (ODF package structure + typed ODS cells) | pass (v1.7, zip + XML probe in-suite + `verify-office.ps1`) | pass (export, zip signature, typed-cell helpers; no on-device zip reader) |
+| ODT/ODS export (ODF package structure + typed ODS cells) | pass (v1.7, zip + XML probe in-suite; `verify-odf.ps1` opens both in LibreOffice 26.2 and round-trips values) | pass (export, zip signature, typed-cell helpers; no on-device zip reader) |
 | Inline HTML preview (`GetHtml` = exported file) | pass (v1.6) | pass (v1.6) |
 | Layout goldens (AWT baselines) | pass | not applicable |
 | Fixture-level validation | pass | not applicable |

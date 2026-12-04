@@ -93,8 +93,8 @@ runtime or its jars inherits AGPL obligations. Do not copy from it.
 
 | Candidate | Licence | Android | Decision |
 |-----------|---------|---------|----------|
-| Own minimal OOXML writer (zip + XML) | n/a | yes | **preferred for DOCX/XLSX**; validated against Word via Excel COM in `tools/verify-office.ps1` (cell types, `NumberFormat`, `=SUM(D2:D5) = 2449.95`). LibreOffice verification remains Tier 2 (not installed on dev machine).
-| Own minimal ODF writer (zip + XML) | n/a | yes | **adopted for ODT/ODS (v1.5/v1.7)**: same pattern as the OOXML writers — `mimetype` first entry uncompressed, manifest, content.xml; no ODF Toolkit. v1.7 (ADR 0011) adds typed cells (`office:value-type` float/date/boolean + `office:automatic-styles` data styles via `table:style-name`). LibreOffice verification remains Tier 2.
+| Own minimal OOXML writer (zip + XML) | n/a | yes | **preferred for DOCX/XLSX**; validated against Excel via COM in `tools/verify-office.ps1` (cell types, `NumberFormat`, `=SUM(D2:D5) = 2449.95`). Not used at runtime; verification only.
+| Own minimal ODF writer (zip + XML) | n/a | yes | **adopted for ODT/ODS (v1.5/v1.7)**: same pattern as the OOXML writers — `mimetype` first entry uncompressed, manifest, content.xml; no ODF Toolkit. v1.7 (ADR 0011) adds typed cells (`office:value-type` float/date/boolean + `office:automatic-styles` data styles via `table:style-name`). Verified in LibreOffice 26.2 via `tools/verify-odf.ps1` (PDF + text/CSV round trip).
 | Apache POI | Apache-2.0 | poor | rejected for the engine; too heavy, Android-hostile |
 | docx4j | Apache-2.0 | no | rejected: JAXB and size |
 | ODF Toolkit (Apache) | Apache-2.0 | no | not adopted: the minimal ODF writer covers the dataset-table need; revisit only if full ODF styling is demanded |

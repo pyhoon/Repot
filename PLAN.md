@@ -516,7 +516,7 @@ see the risk of scope creep in §12.
 | Visual designer | ADR 0007 and §11: a separate application consuming the public API | Not an engine milestone |
 | Template inheritance and reusable styles | Schema extension; the schema is otherwise stable | ADR + schema bump discussion |
 | B4i | Not targeted; architecture should not preclude it | A platform adapter |
-| ODF application verification | No LibreOffice on the dev machine; verification is structural (Tier-2) | A build machine or a second opinion |
+| ODF application verification | _Resolved_: LibreOffice 26.2 is installed on the dev machine; `tools/verify-odf.ps1` converts ODT/ODS to PDF and to text/CSV and asserts the values | A second application is still worth having for release testing |
 
 | Typed office cells were scheduled as M16 (v1.7.0); see `M16_TASKS.md`
 and ADR 0011. They are implemented and verified (B4J 578 checks, 0 errors;

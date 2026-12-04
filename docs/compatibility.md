@@ -158,10 +158,13 @@ the canvas is abstract. See
   (the "LibreOffice-shaped package") — both target Excel's ODF importer,
   which reported a repair prompt on the first release build; the prompt
   is gone after adding the two parts. Verification is structural (zip
-  layout + XML well-formedness asserted in the suite) plus the Excel
-  COM read-back; no ODF application is installed on the development
-  machine, so "opens in LibreOffice" is unverified — reported as a
-  Tier-2 equivalence claim, not Tier 1.
+  layout + XML well-formedness asserted in the suite), plus a real
+  application read-back in both directions: Excel COM for XLSX
+  (`tools/verify-office.ps1`) and LibreOffice for ODT/ODS
+  (`tools/verify-odf.ps1`, which converts each export to PDF and then to
+  text/CSV and asserts known invoice values survive both conversions).
+  LibreOffice 26.2 is installed on the development machine, so
+  "opens in LibreOffice" is verified — Tier 1 for the ODF files.
 
 ## 4. Fidelity tiers
 

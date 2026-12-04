@@ -25,7 +25,8 @@ renders to HTML for browsers.
 > **Project status: v1.7.0 (M16 complete).** The `Repot` facade
 > (load → bind → build → export/print) is stable. v1.7.0 adds
 > typed XLSX/ODS cells with field-level display formats (ADR 0011),
-> verified end-to-end through Excel COM (`tools/verify-office.ps1`). B4A
+> verified end-to-end through Excel COM (`tools/verify-office.ps1`) and,
+> for the ODF files, through LibreOffice (`tools/verify-odf.ps1`). B4A
 > produces vector PDF synchronously through the `Printing` library,
 > verifies exported PDFs (`GetPdfPageCount` via
 > `PdfRenderer`), prints through the system print dialog, and saves to a
@@ -253,7 +254,7 @@ Repot/
 │   └── B4A/                     B4A preview app (designer-added view)
 ├── fixtures/                    Templates, data and notes; layout/export goldens
 ├── dist/                        Repot.b4xlib (released) + RepotViewer.b4xlib (test artifact)
-└── tools/                       Developer scripts (ci.ps1, run-fixtures.ps1, run-b4a-tests.ps1, packaging)
+└── tools/                       Developer scripts (ci.ps1, run-fixtures.ps1, run-b4a-tests.ps1, verify-office.ps1, verify-odf.ps1, packaging)
 ```
 
 The engine ships as one `.b4xlib` containing all public modules. The
