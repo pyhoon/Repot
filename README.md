@@ -395,10 +395,13 @@ work exposed. **The viewer itself is a test artifact, not a release.**
 **Test artifacts (not shipped):** `ReportHtmlViewer` in `RepotViewer.b4xlib`
 (a B4X custom view: `DesignerCreateView` + `PageFinished`, B4J
 `fx.WebView` / B4A core `WebView`, scales the page to the view width) and
-the `preview/B4J` + `preview/B4A` apps. The B4A preview was run on an
-emulator (renders inline, fits width, Save As 21 KB). The B4J preview is
-compile-verified only — this machine's JDK has no JavaFX runtime, so the
-window cannot start.
+the `preview/B4J` + `preview/B4A` apps. Both were run visually: the B4A
+preview on an emulator (renders inline, fits width, Save As 21 KB) and the
+B4J preview on this machine with the OpenJFX SDK at
+`C:\Java\jdk-19.0.2\javafx\lib` on the module path (renders the invoice
+inline, page fitted to the view). Known gap: the logo image does not load
+in either native `WebView`; the B4A host works around it by embedding the
+PNG as a Base64 data URI, and `preview/B4J` has not yet adopted that.
 
 ## License, support, and contributions
 

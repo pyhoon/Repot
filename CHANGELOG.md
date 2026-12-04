@@ -112,10 +112,12 @@ tagged release publishes the viewer.
   written PDF is 0 bytes; existence alone is no longer success.
 
 ### Known limitations
-- The B4J viewer is compile-verified but has not been run in a GUI on the
-  build machine; `GetHtml` itself is covered by the suite. The B4A branch
-  was run on an API 36 emulator: the report renders inline and Save As
-  writes a 21 KB PDF.
+- The B4J viewer is compile-verified and was run visually on 2026-12-04
+  with the OpenJFX SDK on the module path (invoice renders inline, page
+  fitted to the view); `GetHtml` itself is covered by the suite. The B4A
+  branch was run on an API 36 emulator: the report renders inline and
+  Save As writes a 21 KB PDF. Neither native `WebView` loads the logo
+  image; B4A embeds it as a Base64 data URI.
 - `Destroy` on B4A removes the viewer by the index recorded at
   `Initialize`; removing other views from the same panel first would
   invalidate that index.

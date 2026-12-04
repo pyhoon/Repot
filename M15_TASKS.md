@@ -90,9 +90,19 @@ duplicate layout and drift, so it stays out of scope.
 - [x] Full suite green (510 checks, 0 failures).
 - [x] B4A visual run (emulator-5554, API 36): the invoice renders inline,
   fits the screen width, and Save As writes a 21 KB PDF.
-- [ ] B4J visual run: **not possible on this machine.** `java -jar
-  preview.jar` fails with "JavaFX runtime components are missing": the
-  configured JDK (`C:\Java\jdk-19.0.2`) has no JavaFX and B4J ships only
-  the `jFX.jar` wrapper, not the runtime. Not a release gate — v1.6.0
-  ships the core library only (see CHANGELOG "Release scope"); the viewer
-  and `preview/` remain test artifacts.
+- [x] B4J visual run (2026-12-04, resolved): the OpenJFX SDK is installed
+  at `C:\Java\jdk-19.0.2\javafx\lib`, so the earlier "JavaFX runtime
+  components are missing" failure was a missing module path, not a
+  missing runtime. Running:
+
+  ```text
+  java --module-path C:\Java\jdk-19.0.2\javafx\lib\javafx.base.jar;...;\javafx.web.jar `
+       --add-modules javafx.controls,javafx.web -jar Objects\preview.jar
+  ```
+
+  renders the invoice inline with the page fitted to the view
+  (`preview: rendered 1 page(s); HTML 6086 chars`). The logo image does
+  not appear in the B4J `WebView` either; the B4A host embeds it as a
+  Base64 data URI, and `preview/B4J` has not adopted that yet.
+  Not a release gate — v1.6.0 ships the core library only (see CHANGELOG
+  "Release scope"); the viewer and `preview/` remain test artifacts.
