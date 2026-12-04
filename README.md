@@ -399,9 +399,10 @@ the `preview/B4J` + `preview/B4A` apps. Both were run visually: the B4A
 preview on an emulator (renders inline, fits width, Save As 21 KB) and the
 B4J preview on this machine with the OpenJFX SDK at
 `C:\Java\jdk-19.0.2\javafx\lib` on the module path (renders the invoice
-inline, page fitted to the view). Known gap: the logo image does not load
-in either native `WebView`; the B4A host works around it by embedding the
-PNG as a Base64 data URI, and `preview/B4J` has not yet adopted that.
+inline, page fitted to the view). Both `WebViews` refuse to load a bare
+relative image path, so each host inlines the fixture's `logo.png` as a
+Base64 data URI before calling `LoadHtml`; the viewer and `GetHtml` are
+unchanged.
 
 ## License, support, and contributions
 

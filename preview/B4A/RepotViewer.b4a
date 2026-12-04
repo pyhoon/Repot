@@ -168,12 +168,13 @@ Sub RunExample
 	End If
 	Log("Rendered " & res.PageCount & " page(s), " & res.RecordCount & " record(s)")
 
-	' Inline preview: the exact HTML ExportHtml would write.
-	' Convert image to Base64 to bypass loading image blocked by Android Webview
+	' Inline preview: the exact HTML ExportHtml would write, except that
+	' relative image paths are inlined as data URIs: the native WebView
+	' does not resolve a bare relative path, so the logo would be blank.
 	Dim html As String = mReport.GetHtml
 	Dim su As StringUtils
 	Dim newImageUri As String = su.EncodeBase64(File.ReadBytes(fixDir, "logo.png"))
-	html = html.Replace("logo.png", "data:image/png;base64, " & newImageUri)
+	html = html.Replace("logo.png", "data:image/png;base64," & newImageUri)
 	If ReportHtmlViewer1.LoadHtml(html) = False Then
 		lbl.Text = "Viewer could not load the document"
 		Return

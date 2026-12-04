@@ -116,8 +116,9 @@ tagged release publishes the viewer.
   with the OpenJFX SDK on the module path (invoice renders inline, page
   fitted to the view); `GetHtml` itself is covered by the suite. The B4A
   branch was run on an API 36 emulator: the report renders inline and
-  Save As writes a 21 KB PDF. Neither native `WebView` loads the logo
-  image; B4A embeds it as a Base64 data URI.
+  Save As writes a 21 KB PDF. Neither native `WebView` resolves a bare
+  relative image path, so both hosts inline the fixture logo as a Base64
+  data URI.
 - `Destroy` on B4A removes the viewer by the index recorded at
   `Initialize`; removing other views from the same panel first would
   invalidate that index.

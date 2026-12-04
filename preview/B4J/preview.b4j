@@ -7,9 +7,10 @@ Library1=jcore
 Library2=jfx
 Library3=jxui
 Library4=repot
+Library5=jStringUtils
 Module1=|relative|..\ReportHtmlViewer
 NumberOfFiles=1
-NumberOfLibraries=4
+NumberOfLibraries=5
 NumberOfModules=1
 Version=10.7
 @EndOfDesignText@
@@ -99,11 +100,24 @@ Sub AppStart (Form1 As Form, Args() As String)
 	'	Log("preview: viewer could not load the document")
 	'	Return
 	'End If
-	If ReportHtmlViewer1.LoadHtml(r.GetHtml) = False Then
+	' Inline preview: the exact HTML ExportHtml would write, except that
+	' relative image paths are inlined as data URIs. Both native WebViews
+	' refuse to load a bare relative path, so the logo would render blank.
+	' (The B4A host does the same with File.DirInternal assets.)
+	Dim html As String = r.GetHtml
+	Dim logoData As String = ""
+	If File.Exists(fixtureDir, "logo.png") Then
+		Dim su As StringUtils
+		logoData = "data:image/png;base64," & su.EncodeBase64(File.ReadBytes(fixtureDir, "logo.png"))
+		html = html.Replace("logo.png", logoData)
+	End If
+
+	If ReportHtmlViewer1.LoadHtml(html) = False Then
 		Log("preview: viewer could not load the document")
 		Return
 	End If
-	Log("preview: rendered " & res.PageCount & " page(s); HTML " & r.GetHtml.Length & " chars")
+	Log("preview: rendered " & res.PageCount & " page(s); HTML " & html.Length & " chars; logo " & _
+		IIf(logoData = "", "missing", "inlined"))
 End Sub
 
 Private Sub LogDiagnostics (Stage As String, r As Repot)

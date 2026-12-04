@@ -101,8 +101,9 @@ duplicate layout and drift, so it stays out of scope.
   ```
 
   renders the invoice inline with the page fitted to the view
-  (`preview: rendered 1 page(s); HTML 6086 chars`). The logo image does
-  not appear in the B4J `WebView` either; the B4A host embeds it as a
-  Base64 data URI, and `preview/B4J` has not adopted that yet.
+  (`preview: rendered 1 page(s); HTML 6086 chars`). Both `WebViews`
+  refuse to load a bare relative image path, so `preview/B4J` now inlines
+  the fixture logo as a Base64 data URI before `LoadHtml`, matching what
+  the B4A host does; the logo renders.
   Not a release gate — v1.6.0 ships the core library only (see CHANGELOG
   "Release scope"); the viewer and `preview/` remain test artifacts.
